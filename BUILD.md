@@ -23,3 +23,4 @@ Cloudflare Pages: build command `npm run build`, output directory `dist`, root d
 ## Licensing
 
 xeokit BIM Viewer and SDK are AGPLv3 / commercial-licensed. See https://github.com/xeokit/xeokit-bim-viewer and https://xeokit.io/. Before public use, comply with the AGPL corresponding-source requirements for the viewer integration or obtain the appropriate commercial license. No commercial license is included. IfcOpenShell is LGPL; see https://ifcopenshell.org/. Font Awesome assets are subject to their respective licenses. This source candidate has not been run against the actual third-party packages because outbound package downloads were unavailable in the authoring environment. No live website has been changed.
+Trigger IFC viewer preview build.
