@@ -12,11 +12,14 @@ import ifcopenshell.util.element
 
 src, out, meta, report = map(Path, sys.argv[1:5])
 f = ifcopenshell.open(str(src))
-settings = ifcopenshell.geom.settings()
-settings.set('use-world-coords', True)
-settings.set('apply-default-materials', True)
-settings.set('mesher-linear-deflection', 0.0005)
-settings.set('mesher-angular-deflection', 0.1)
+def mesh_settings(linear, angular):
+    settings = ifcopenshell.geom.settings()
+    settings.set('use-world-coords', True)
+    settings.set('apply-default-materials', True)
+    settings.set('mesher-linear-deflection', linear)
+    settings.set('mesher-angular-deflection', angular)
+    settings.set('weld-vertices', True)
+    return settings
 # Solids and surfaces only: drawing annotations, openings and spaces aren't solids to display.
 products = [p for p in f.by_type('IfcElement') if getattr(p, 'Representation', None) and not p.is_a('IfcOpeningElement') and not p.is_a('IfcVirtualElement')]
 rebar_types = ('IfcReinforcingBar','IfcReinforcingMesh','IfcTendon','IfcTendonAnchor')
@@ -52,25 +55,55 @@ def extract(shape,p):
         colors.append((material_color(m,p),faces[ids==i].copy()))
     return (p,verts,colors)
 
-shapes={}
-it=ifcopenshell.geom.iterator(settings,f, min(4,max(1,__import__('os').cpu_count() or 1)),include=products,geometry_library='opencascade')
-if it.initialize():
-    while True:
-        shape=it.get()
-        if shape.id in by_id:
-            r=extract(shape,by_id[shape.id])
-            if r is not None: shapes[shape.id]=r
-        if not it.next(): break
-# Retry missing rebar with the same mature geometry engine, one object at a time.
-for i in sorted(required-shapes.keys()):
-    try:
-        shape=ifcopenshell.geom.create_shape(settings,by_id[i],geometry_library='opencascade')
-        r=extract(shape,by_id[i])
-        if r is not None: shapes[i]=r
-    except Exception as e: print(f'Reinforcement #{i}: {e}',file=sys.stderr)
-missing=sorted(required-shapes.keys())
-if missing: raise RuntimeError(f'{src.name}: reinforcement geometry missing for STEP IDs {missing}')
+def tessellate(linear, angular):
+    settings=mesh_settings(linear,angular)
+    shapes={}
+    it=ifcopenshell.geom.iterator(settings,f,min(4,max(1,__import__('os').cpu_count() or 1)),include=products,geometry_library='opencascade')
+    if it.initialize():
+        while True:
+            shape=it.get()
+            if shape.id in by_id:
+                r=extract(shape,by_id[shape.id])
+                if r is not None: shapes[shape.id]=r
+            if not it.next(): break
+    for i in sorted(required-shapes.keys()):
+        try:
+            shape=ifcopenshell.geom.create_shape(settings,by_id[i],geometry_library='opencascade')
+            r=extract(shape,by_id[i])
+            if r is not None: shapes[i]=r
+        except Exception as e: print(f'Reinforcement #{i}: {e}',file=sys.stderr)
+    return shapes
+
+def tri_count(rec): return sum(len(faces) for _,faces in rec[2])
+# Use OCC's documented default tolerances first; remesh only when necessary.
+# Never discard objects to meet a triangle budget. All parts share the same origin.
+profiles=[(0.001,0.5),(0.001,0.65),(0.0015,0.75)]
+shapes=None; selected_profile=None; baseline_ids=None
+for linear,angular in profiles:
+    candidate=tessellate(linear,angular)
+    missing=sorted(required-candidate.keys())
+    if missing or not candidate:
+        if shapes is None: raise RuntimeError(f'{src.name}: missing reinforcement geometry: {missing}')
+        print(f'{src.stem}: rejected coarser mesh (missing objects)',flush=True)
+        continue
+    if baseline_ids is None: baseline_ids=set(candidate)
+    if not baseline_ids.issubset(candidate):
+        print(f'{src.stem}: rejected coarser mesh (lost elements)',flush=True)
+        continue
+    nt=sum(tri_count(rec) for rec in candidate.values()); biggest=max(map(tri_count,candidate.values()))
+    print(f'{src.stem}: mesh tolerance {linear} m / {angular} rad -> {nt} triangles, largest object {biggest}',flush=True)
+    shapes=candidate; selected_profile=(linear,angular)
+    if nt<=1200000 and biggest<=250000: break
 if not shapes: raise RuntimeError(f'{src.name}: no geometry produced')
+# Keep whole IFC objects together for selection, identity and isolation. Use an
+# estimated byte budget as well as a triangle budget; XKT size is checked after conversion.
+chunks=[]; batch=[]; ntri=0; nbytes=0
+for i,rec in sorted(shapes.items()):
+    tr=tri_count(rec); estimate=12*len(rec[1])+12*tr
+    if batch and (ntri+tr>250000 or nbytes+estimate>10*1024*1024):
+        chunks.append(batch); batch=[]; ntri=0; nbytes=0
+    batch.append(i); ntri+=tr; nbytes+=estimate
+if batch: chunks.append(batch)
 # Move models near the origin for browser precision without changing dimensions.
 lo=np.min([v.min(axis=0) for _,v,_ in shapes.values()],axis=0)
 hi=np.max([v.max(axis=0) for _,v,_ in shapes.values()],axis=0)
@@ -114,24 +147,44 @@ def register(p, trail=()):
     prop_id='props-'+g; rec['propertySetIds']=[prop_id]
     prop_sets.append(dict(id=prop_id,type='IfcPropertySet',name='IFC identity / source attributes',properties=props))
     objects[g]=rec; return g
-triangles=0; bars=[]; geometry_guids=[]
+triangles=0; bars=[]; geometry_guids=[]; parts=[]
 for i,(p,v,groups) in sorted(shapes.items()):
     g=register(p); geometry_guids.append(g)
     if is_rebar(p): bars.append(g)
     if not g or len(g)!=22: raise RuntimeError(f'Invalid GlobalId on #{i}')
-    v=v-center; v=v[:,[0,2,1]]; v[:,2]*=-1
-    pos=accessor(v.astype('<f4'),'VEC3',34962,5126)
-    primitives=[]
-    for c,faces in groups:
-        idx=accessor(faces.astype('<u4').reshape(-1),'SCALAR',34963,5125)
-        primitives.append(dict(attributes=dict(POSITION=pos),indices=idx,material=matid(c),mode=4)); triangles+=len(faces)
-    meshes.append(dict(name=g,primitives=primitives));nodes.append(dict(name=g,mesh=len(meshes)-1))
 if len(set(geometry_guids))!=len(geometry_guids): raise RuntimeError('Duplicate IFC GlobalIds in model')
-while len(blob)%4: blob.append(0)
-gltf=dict(asset=dict(version='2.0',generator='AniBIM / IfcOpenShell geometry export'),scene=0,scenes=[dict(nodes=list(range(len(nodes))))],nodes=nodes,meshes=meshes,materials=mats,buffers=[dict(byteLength=len(blob))],bufferViews=views,accessors=accessors)
-j=json.dumps(gltf,separators=(',',':')).encode();j+=b' '*((-len(j))%4)
-out.write_bytes(struct.pack('<4sII',b'glTF',2,12+8+len(j)+8+len(blob))+struct.pack('<I4s',len(j),b'JSON')+j+struct.pack('<I4s',len(blob),b'BIN\x00')+blob)
-meta.write_text(json.dumps(dict(projectId=root,modelId=src.stem,schema=f.schema,metaObjects=list(objects.values()),propertySets=prop_sets),separators=(',',':')),encoding='utf-8')
+for part_no,chunk in enumerate(chunks,1):
+    blob=bytearray(); views=[]; accessors=[]; nodes=[]; meshes=[]; mats=[]; mat_index={}
+    chunk_guids=set(); part_triangles=0
+    for i in chunk:
+        p,v,groups=shapes[i]; g=guid(p); chunk_guids.add(g)
+        v=v-center; v=v[:,[0,2,1]]; v[:,2]*=-1
+        pos=accessor(v.astype('<f4'),'VEC3',34962,5126)
+        primitives=[]
+        for c,faces in groups:
+            idx=accessor(faces.astype('<u4').reshape(-1),'SCALAR',34963,5125)
+            primitives.append(dict(attributes=dict(POSITION=pos),indices=idx,material=matid(c),mode=4)); part_triangles+=len(faces)
+        meshes.append(dict(name=g,primitives=primitives));nodes.append(dict(name=g,mesh=len(meshes)-1))
+    triangles+=part_triangles
+    while len(blob)%4: blob.append(0)
+    gltf=dict(asset=dict(version='2.0',generator='AniBIM / IfcOpenShell geometry export'),scene=0,scenes=[dict(nodes=list(range(len(nodes))))],nodes=nodes,meshes=meshes,materials=mats,buffers=[dict(byteLength=len(blob))],bufferViews=views,accessors=accessors)
+    j=json.dumps(gltf,separators=(',',':')).encode();j+=b' '*((-len(j))%4)
+    # Names are derived from the fixed model ID and part number, not IFC content.
+    name=src.stem if len(chunks)==1 else f'{src.stem}-part-{part_no:03d}'
+    glb_path=out.with_name(name+'.glb'); meta_path=meta.with_name(name+'.json')
+    with glb_path.open('wb') as fp:
+        fp.write(struct.pack('<4sII',b'glTF',2,12+8+len(j)+8+len(blob)));fp.write(struct.pack('<I4s',len(j),b'JSON'));fp.write(j);fp.write(struct.pack('<I4s',len(blob),b'BIN\x00'));fp.write(blob)
+    # Include only the objects in this part and their ancestor hierarchy.
+    keep=set(chunk_guids)
+    for g in list(chunk_guids):
+        while g in objects and objects[g].get('parent') and objects[g]['parent'] not in keep:
+            g=objects[g]['parent']; keep.add(g)
+    keep.add(root)
+    part_objects=[o for g,o in objects.items() if g in keep]
+    prop_ids={pid for o in part_objects for pid in o.get('propertySetIds',[])}
+    meta_path.write_text(json.dumps(dict(projectId=root,modelId=src.stem,schema=f.schema,metaObjects=part_objects,propertySets=[ps for ps in prop_sets if ps['id'] in prop_ids]),separators=(',',':')),encoding='utf-8')
+    parts.append(dict(name=name,triangles=part_triangles,objects=len(chunk),glbBytes=glb_path.stat().st_size))
+    print(f'{name}: {len(chunk)} objects / {part_triangles} triangles / {glb_path.stat().st_size} GLB bytes',flush=True)
 skipped=sorted(set(by_id)-shapes.keys())
-summary=dict(model=src.stem,ifcSchema=f.schema,objectCount=len(shapes),triangles=triangles,reinforcementCount=len(bars),reinforcementGuids=bars,geometryGuids=geometry_guids,unrenderedStepIds=skipped,sourceOriginMeters=center.tolist())
-report.write_text(json.dumps(summary,indent=2),encoding='utf-8');print(f'{src.stem}: {len(shapes)} objects, {len(bars)} reinforcing objects, {triangles} triangles, {len(skipped)} other elements without triangles')
+summary=dict(model=src.stem,ifcSchema=f.schema,objectCount=len(shapes),triangles=triangles,reinforcementCount=len(bars),reinforcementGuids=bars,geometryGuids=geometry_guids,unrenderedStepIds=skipped,sourceOriginMeters=center.tolist(),mesherLinearDeflection=selected_profile[0],mesherAngularDeflection=selected_profile[1],parts=parts)
+report.write_text(json.dumps(summary,indent=2),encoding='utf-8');print(f'{src.stem}: {len(shapes)} objects, {len(bars)} reinforcing objects, {triangles} triangles, {len(parts)} part(s), {len(skipped)} other elements without triangles',flush=True)
