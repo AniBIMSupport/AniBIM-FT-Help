@@ -27,7 +27,7 @@ async function main(){
  const [response]=await Promise.all([fetch(`assets/ifc/${model}.ifc`),api.Init(undefined,true)]);if(!response.ok)throw Error(`IFC HTTP ${response.status}`);const data=new Uint8Array(await response.arrayBuffer());
  progress('Processing original IFC geometry…','Original-IFC-Geometrie wird verarbeitet…');await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
  const modelID=api.OpenModel(data,{COORDINATE_TO_ORIGIN:true});if(modelID<0)throw Error('OpenModel failed');
- const rebarIDs=new Set();let elementCount=0,triangleCount=0;const buckets=new Map();
+ const rebarIDs=new Set(entry.rebarIds||[]);let elementCount=0,triangleCount=0;const buckets=new Map();
  try{
   for(const type of [IFC.IFCREINFORCINGBAR,IFC.IFCREINFORCINGMESH,IFC.IFCTENDON,IFC.IFCTENDONANCHOR]){if(!Number.isInteger(type))continue;const ids=api.GetLineIDsWithType(modelID,type);for(let i=0;i<ids.size();i++)rebarIDs.add(ids.get(i));}
   api.StreamAllMeshes(modelID,flat=>{
@@ -62,7 +62,7 @@ async function main(){
  function changeView(view){if(view!=='top'){fit(view);return}camera.up.set(0,1,0);camera.position.set(0,radius*3,radius*.0001);camera.zoom=1;controls.target.set(0,0,0);controls.update();size();$('#view-label').textContent=words.top;}
  function mode(value){if(value==='rebar'&&!renderedRebar)value='all';group.children.forEach(mesh=>{const {isRebar,alpha,originalColor}=mesh.userData;mesh.visible=value!=='rebar'||isRebar;const m=mesh.material;if(isRebar&&value!=='all'){m.color.set(0xc45c22);m.opacity=1;m.transparent=false;m.depthWrite=true;}else{m.color.copy(originalColor);m.opacity=value==='ghost'&&!isRebar?Math.min(alpha,.13):alpha;m.transparent=m.opacity<.999;m.depthWrite=!m.transparent;}m.needsUpdate=true;});$$('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===value)));$('#legend').textContent=value==='all'?t('Original IFC colours','Original-IFC-Farben'):t('Orange: exported reinforcement','Orange: exportierte Bewehrung');render();}
  $$('[data-view]').forEach(b=>{b.disabled=false;b.onclick=()=>changeView(b.dataset.view)});$$('[data-mode]').forEach(b=>{b.disabled=b.dataset.mode!=='all'&&!renderedRebar;b.onclick=()=>mode(b.dataset.mode)});$('#fit').disabled=false;$('#fit').onclick=()=>fit('iso');for(const [id,factor] of [['#zoom-in',1.25],['#zoom-out',.8]]){$(id).disabled=false;$(id).onclick=()=>{camera.zoom=Math.min(80,Math.max(.08,camera.zoom*factor));camera.updateProjectionMatrix();render()};}
- $('#info').textContent=`${elementCount.toLocaleString()} ${t('elements','Elemente')} · ${Math.round(triangleCount).toLocaleString()} ${t('triangles','Dreiecke')}`;$('#view-label').hidden=false;$('#legend').hidden=false;fit();mode(params.get('mode')==='ghost'&&renderedRebar?'ghost':'all');$('#status').hidden=true;render();
+ $('#info').textContent=`${elementCount.toLocaleString()} ${t('elements','Elemente')} · ${Math.round(triangleCount).toLocaleString()} ${t('triangles','Dreiecke')}`;$('#view-label').hidden=false;$('#legend').hidden=false;fit();mode(['ghost','rebar'].includes(params.get('mode'))&&renderedRebar?params.get('mode'):'all');$('#status').hidden=true;render();
  window.addEventListener('pagehide',()=>{controls.dispose();group.children.forEach(m=>{m.geometry.dispose();m.material.dispose()});renderer.dispose();renderer.forceContextLoss();},{once:true});
 }
 main().catch(fail);
