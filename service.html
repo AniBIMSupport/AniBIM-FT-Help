@@ -7,7 +7,41 @@
 <meta content="AniBIM BIM and engineering services for Revit and STRAKON/DICAD projects — BIM implementation, modelling, precast detailing, production drawings, shop drawings and end-to-end documentation." name="description"/>
 <title>AniBIM Services — BIM, Precast &amp; Engineering Delivery</title>
 <link href="assets/site.css?v=29" rel="stylesheet"/>
-<link href="assets/premium.css?v=2" rel="stylesheet"/><link href="assets/portfolio.css" rel="stylesheet"/><link href="assets/ifc-gallery.css?v=1" rel="stylesheet"/><link href="assets/drawings.css?v=1" rel="stylesheet"/><link href="assets/model-browser.css?v=3" rel="stylesheet"/></head>
+<link href="assets/premium.css?v=2" rel="stylesheet"/><link href="assets/portfolio.css" rel="stylesheet"/><link href="assets/ifc-gallery.css?v=1" rel="stylesheet"/><link href="assets/drawings.css?v=1" rel="stylesheet"/><link href="assets/model-browser.css?v=3" rel="stylesheet"/><style id="anibim-engineering-theme">
+/* Engineering portfolio: match AniBIM's black / orange interface.
+   White is reserved for technical drawing paper and the IFC canvas. */
+.page-service {
+  --eng-bg:#090a0b; --eng-panel:#151719; --eng-raised:#1d2022;
+  --eng-line:#34383b; --eng-text:#f5f4ef; --eng-muted:#b8bec1;
+  --eng-orange:#f58220; --eng-selected:#302218;
+}
+.page-service :is(.pf-section,.dp-section){background:var(--eng-bg);color:var(--eng-text);border-block-start:1px solid var(--eng-line);color-scheme:dark}
+.page-service .dp-section{background:#101214}
+.page-service :is(.pf-heading h2,.dp-heading h2,.dp-archive h3,.pf-count,.dp-stat b){color:var(--eng-text)}
+.page-service :is(.pf-heading p,.dp-heading p,.dp-archive p,.pf-count small,.dp-stat small,.pf-note,.mf-below,.mf-step span,.mf-name small,.mf-chevron,.mf-side-head #mf-count,.dp-field label,.dp-counter,.dp-hint,.dp-archive-card small){color:var(--eng-muted)}
+.page-service :is(.pf-filters button,.pf-view,.dp-filters button,.mf-step button,.mf-actions button,.mf-actions a,.dp-arrow,.dp-dialog-controls button,.pf-zoom button){background:var(--eng-raised);color:var(--eng-text);border:1px solid var(--eng-line);border-radius:3px}
+.page-service :is(.pf-filters button,.pf-view,.dp-filters button)[aria-pressed="true"]{background:var(--eng-orange);border-color:var(--eng-orange);color:#101214;font-weight:700}
+.page-service :is(.pf-filters button,.pf-view,.dp-filters button,.mf-step button,.mf-actions button,.mf-actions a,.dp-arrow,.dp-dialog-controls button,.pf-zoom button):hover:not(:disabled){border-color:var(--eng-orange)}
+.page-service :is(.mf-browser,.dp-browser,.dp-archive-card){background:var(--eng-panel);border-color:var(--eng-line);color:var(--eng-text);border-radius:4px}
+.page-service .mf-sidebar{background:var(--eng-panel);border-color:var(--eng-line)}
+.page-service :is(.mf-side-head,.mf-model,.mf-footer){color:var(--eng-text);border-bottom-color:var(--eng-line);border-top-color:var(--eng-line)}
+.page-service .mf-models{scrollbar-color:#55595b var(--eng-panel)}
+.page-service .mf-model:hover{background:var(--eng-raised)}
+.page-service .mf-model[aria-pressed="true"]{background:var(--eng-selected);border-left-color:var(--eng-orange)}
+.page-service :is(.mf-model[aria-pressed="true"] .mf-chevron,.mf-below a,.dp-archive-card span,.dp-dialog-controls a){color:var(--eng-orange)}
+.page-service :is(.mf-mobile-select select,.dp-field select){background:var(--eng-bg)!important;color:var(--eng-text)!important;border-color:var(--eng-line)!important;color-scheme:dark}
+.page-service .mf-stage,.page-service .mf-stage iframe{background:#eff1f2;color-scheme:light}
+.page-service .dp-stage{background:#202427;border-block:1px solid var(--eng-line)}
+.page-service .dp-expand{background:var(--eng-panel);color:var(--eng-text);border:1px solid var(--eng-line)}
+.page-service .dp-archive-card:hover,.page-service .dp-archive-card:focus-visible{border-color:var(--eng-orange)}
+.page-service :is(.dp-dialog,.pf-dialog){background:var(--eng-panel);color:var(--eng-text);border:1px solid var(--eng-line);color-scheme:dark}
+.page-service :is(.dp-dialog header,.dp-dialog-controls){background:var(--eng-panel);color:var(--eng-text);border-bottom:1px solid var(--eng-line)}
+.page-service .pf-close{color:var(--eng-text)}
+.page-service :is(.pf-dialog img,#dp-large,.dp-archive-dialog iframe){background:#fff;color-scheme:light}
+.page-service :is(.pf-section,.dp-section,.dp-dialog,.pf-dialog) :is(button,a,select):focus-visible{outline:2px solid var(--eng-orange);outline-offset:2px}
+
+</style>
+</head>
 <body class="lang-en service-page premium page-service">
 <header class="site-header"><div class="shell navbar"><a class="brand" data-keep-lang="true" href="index.html"><span class="mark">A</span><span><strong>AniBIM</strong></span></a><div class="nav-wrap"><nav class="nav-links"><a class="nav-link" data-keep-lang="true" href="product.html"><span data-lang="en">Software</span><span data-lang="de">Software</span></a><a class="nav-link active" data-keep-lang="true" href="service.html"><span data-lang="en">Engineering</span><span data-lang="de">Engineering</span></a><a class="nav-link" data-keep-lang="true" href="tube.html"><span data-lang="en">Videos</span><span data-lang="de">Videos</span></a><a class="nav-link" data-keep-lang="true" href="pricing.html"><span data-lang="en">Licensing</span><span data-lang="de">Lizenzen</span></a><a class="nav-link" data-keep-lang="true" href="about.html"><span data-lang="en">About</span><span data-lang="de">Über uns</span></a><a class="nav-link" data-keep-lang="true" href="docs.html"><span data-lang="en">Help</span><span data-lang="de">Hilfe</span></a><a class="nav-link" data-keep-lang="true" href="download.html"><span data-lang="en">Download</span><span data-lang="de">Download</span></a><a class="nav-link cta" download="" href="https://github.com/AniBIMSupport/AniBIM-FT-Help/releases/download/v1.0.0/AniBIM_FT_1.0.0_Setup.exe"><span data-lang="en">Free trial</span><span data-lang="de">Kostenlos testen</span></a></nav><div class="lang"><button aria-label="Switch to English" data-switch-lang="en" onclick="setLanguage('en')" type="button">EN</button><button aria-label="Zur deutschen Sprache wechseln" data-switch-lang="de" onclick="setLanguage('de')" type="button">DE</button></div></div></div></header>
 <main>
