@@ -1,4 +1,6 @@
 import fs from 'node:fs';
+import {gzipSync} from 'node:zlib';
+import {createHash} from 'node:crypto';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -19,7 +21,13 @@ const manifest=JSON.parse(fs.readFileSync(path.join(out,'assets/ifc-manifest.jso
 for(const [id,entry] of Object.entries(manifest)){
  const filename=path.join(out,'assets/ifc',id+'.ifc');
  if(!fs.existsSync(filename)||fs.statSync(filename).size!==entry.size)throw Error('Missing or incomplete IFC: '+id);
+ const raw=fs.readFileSync(filename);
+ entry.hash=createHash('sha256').update(raw).update(JSON.stringify(entry.rebarIds||[])).digest('hex');
+ const zipped=gzipSync(raw,{level:6});
+ if(zipped.length<raw.length){fs.writeFileSync(filename+'.gz',zipped);entry.gzipSize=zipped.length;}
+ console.log(`${id}: ${raw.length} bytes -> ${zipped.length} bytes (gzip)`);
 }
+fs.writeFileSync(path.join(out,'assets/ifc-manifest.json'),JSON.stringify(manifest));
 for(const f of ['ifc-viewer.html','service.html','assets/ifc-viewer.js','assets/ifc-viewer.css','assets/model-browser.js','assets/drawings/manifest.json']){
  if(!fs.existsSync(path.join(out,f)))throw Error('Missing website asset: '+f);
 }
