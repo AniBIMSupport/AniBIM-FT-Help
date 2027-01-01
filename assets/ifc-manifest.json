@@ -1,0 +1,93 @@
+{
+  "binder": {
+    "size": 2211519,
+    "file": "Binder.ifc",
+    "reinforcement": true,
+    "en": "Precast beam",
+    "de": "Fertigteilbinder"
+  },
+  "deckenplatte": {
+    "size": 366977,
+    "file": "Deckenplatte.ifc",
+    "reinforcement": true,
+    "en": "Slab",
+    "de": "Deckenplatte"
+  },
+  "innenwand": {
+    "size": 2632561,
+    "file": "Innenwand.ifc",
+    "reinforcement": true,
+    "en": "Internal wall",
+    "de": "Innenwand"
+  },
+  "column": {
+    "size": 1460886,
+    "file": "Köcherstütze.ifc",
+    "reinforcement": true,
+    "en": "Socket column",
+    "de": "Köcherstütze"
+  },
+  "sandwichwand": {
+    "size": 460598,
+    "file": "Sandwichwand.ifc",
+    "reinforcement": true,
+    "en": "Sandwich wall",
+    "de": "Sandwichwand"
+  },
+  "treppe": {
+    "size": 160225,
+    "file": "Treppe.ifc",
+    "reinforcement": true,
+    "en": "Precast staircase",
+    "de": "Fertigteiltreppe"
+  },
+  "tt": {
+    "size": 524979,
+    "file": "TT-Platte.ifc",
+    "reinforcement": true,
+    "en": "Double-tee slab",
+    "de": "TT-Platte"
+  },
+  "verladebuhne": {
+    "size": 488989,
+    "file": "Verladebühne.ifc",
+    "reinforcement": true,
+    "en": "Loading platform",
+    "de": "Verladebühne"
+  },
+  "ob03": {
+    "size": 266151,
+    "file": "OB03 Revit IFC.ifc",
+    "reinforcement": true,
+    "en": "Foundation detail",
+    "de": "Fundamentdetail"
+  },
+  "ob60": {
+    "size": 654074,
+    "file": "OB60  Revit IFC.ifc",
+    "reinforcement": true,
+    "en": "Strip foundation detail",
+    "de": "Streifenfundamentdetail"
+  },
+  "ob64": {
+    "size": 1183671,
+    "file": "OB64 Revit IFC.ifc",
+    "reinforcement": true,
+    "en": "Foundation assembly",
+    "de": "Fundamentbaugruppe"
+  },
+  "sprinkler": {
+    "size": 430054,
+    "file": "3D Sprinklerzentrale.ifc",
+    "reinforcement": false,
+    "en": "Sprinkler plant room",
+    "de": "Sprinklerzentrale"
+  },
+  "hall": {
+    "size": 6569346,
+    "file": "3D-Modell Halle u Zwischengeschoss.ifc",
+    "reinforcement": false,
+    "en": "Structural hall and mezzanine",
+    "de": "Halle und Zwischengeschoss"
+  }
+}
