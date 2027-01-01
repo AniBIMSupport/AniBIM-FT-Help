@@ -26,13 +26,24 @@ for(const [id,m] of Object.entries(manifest)){
  const glb=path.join(temp,id+'.glb'), meta=path.join(temp,id+'.json'), report=path.join(temp,id+'-report.json');
  run(py,['build/convert.py',`assets/ifc/${id}.ifc`,glb,meta,report]);
  const r=JSON.parse(fs.readFileSync(report,'utf8'));if(r.reinforcementCount<(m.rebarIds?.length||0))throw Error(`Reinforcement count mismatch: ${id}`);
- const output=path.join(model,'geometry.xkt');
- run(process.execPath,['node_modules/@xeokit/xeokit-convert/convert2xkt.js','--source',glb,'--metamodel',meta,'--output',output,'--disabletextures','--log']);
- if(!fs.existsSync(output)||fs.statSync(output).size<100)throw Error('Missing XKT: '+id);
- if(fs.statSync(output).size>25*1024*1024)throw Error('XKT exceeds Cloudflare Pages file limit: '+id);
- fs.writeFileSync(path.join(project,'index.json'),JSON.stringify({id,name:m.en,models:[{id,name:m.en}],viewerConfigs:{backgroundColor:[.94,.95,.96],saoEnabled:false},viewerContent:{modelsLoaded:[id]},viewerState:{tabOpen:'classes',expandClassesTree:1}},null,2));
+ const xktFiles=[];
+ if(!r.parts?.length)throw Error('No mesh parts: '+id);
+ for(const part of r.parts){
+  const partGLB=path.join(temp,part.name+'.glb'),partMeta=path.join(temp,part.name+'.json');
+  const filename=r.parts.length===1?'geometry.xkt':part.name+'.xkt';
+  const output=path.join(model,filename);
+  run(process.execPath,['node_modules/@xeokit/xeokit-convert/convert2xkt.js','--source',partGLB,'--metamodel',partMeta,'--output',output,'--disabletextures','--log']);
+  if(!fs.existsSync(output)||fs.statSync(output).size<100)throw Error('Missing XKT: '+part.name);
+  const bytes=fs.statSync(output).size;
+  if(bytes>25*1024*1024)throw Error(`XKT part exceeds Cloudflare Pages file limit: ${part.name} (${bytes} bytes)`);
+  part.xktBytes=bytes;xktFiles.push(filename);
+  fs.rmSync(partGLB);fs.rmSync(partMeta);
+ }
+ const modelEntry={id,name:m.en};
+ if(xktFiles.length>1){modelEntry.manifest='manifest.json';fs.writeFileSync(path.join(model,'manifest.json'),JSON.stringify({xktFiles}));}
+ fs.writeFileSync(path.join(project,'index.json'),JSON.stringify({id,name:m.en,models:[modelEntry],viewerConfigs:{backgroundColor:[.94,.95,.96],saoEnabled:false},viewerContent:{modelsLoaded:[id]},viewerState:{tabOpen:'classes',expandClassesTree:1}},null,2));
  const {sourceOriginMeters,...publicReport}=r;fs.writeFileSync(path.join(project,'geometry-report.json'),JSON.stringify(publicReport));index.push({id,name:m.en});reports.push(publicReport);
- fs.rmSync(glb);fs.rmSync(meta);
+ console.log(`${id}: ${xktFiles.length} XKT file(s), ${r.parts.reduce((sum,p)=>sum+p.xktBytes,0)} bytes total`);
 }
 fs.writeFileSync(path.join(projects,'index.json'),JSON.stringify({projects:index}));
 fs.writeFileSync(path.join(out,'assets/bim-data/conversion-report.json'),JSON.stringify(reports,null,2));
