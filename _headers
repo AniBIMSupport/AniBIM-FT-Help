@@ -1,0 +1,3 @@
+/assets/ifc/*
+  Access-Control-Allow-Origin: https://embed.ifclite.com
+  Cross-Origin-Resource-Policy: cross-origin
