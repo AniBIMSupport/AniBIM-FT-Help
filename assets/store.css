@@ -29,3 +29,15 @@ body.page-families .family-no-image {position:absolute; inset: 34px 12px 12px; w
 body.page-families .family-no-image svg {max-width: 90%; max-height: 130px;}
 body.page-families .family-card .store-product-copy {min-width: 0;}
 @media(max-width:600px){body.page-families .family-grid .family-media{height:240px;min-height:240px;max-height:240px;flex-basis:240px;}}
+
+/* V3.4 sandbox checkout and receipts */
+.store-consent{display:flex;gap:12px;align-items:flex-start;font-size:14px;line-height:1.65;margin:24px 0 6px}
+.store-consent input{width:20px;height:20px;flex:none;accent-color:#f58220}
+.store-consent a{color:#ffb679;text-decoration:underline}
+#store-orders{grid-column:1/-1}
+#store-orders[hidden]{display:none}
+.store-order{margin-top:24px;padding-top:24px;border-top:1px solid #51555a}
+.store-order-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}
+.store-order .store-summary-line{align-items:center;flex-wrap:wrap}
+.policy-copy h2{margin-top:38px}
+.policy-copy p{max-width:85ch;line-height:1.8}
