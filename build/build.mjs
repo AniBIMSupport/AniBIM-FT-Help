@@ -35,6 +35,8 @@ for(const f of ['ifc-viewer.html','service.html','assets/ifc-viewer.js','assets/
 function checkSizes(dir){for(const ent of fs.readdirSync(dir,{withFileTypes:true})){const p=path.join(dir,ent.name);if(ent.isDirectory())checkSizes(p);else if(fs.statSync(p).size>25*1024*1024)throw Error('Cloudflare Pages asset exceeds 25 MiB: '+path.relative(out,p));}}
 checkSizes(out);
 const {familyEntries}=await import('../assets/family-catalog-data.js');
+const {products}=await import('../assets/store-catalog.js');
+if(products.some(p=>!Number.isInteger(p.amount)||p.amount<500))throw Error('Invalid family price');
 const familyIds=new Set();
 for(const f of familyEntries){
  if(!/^rfa-[0-9a-f]{32}$/.test(f.id)||familyIds.has(f.id)||!Number.isInteger(f.version)||f.version<2000||f.version>2099||!f.name||!f.familyCategory)throw Error('Invalid family catalogue entry');
