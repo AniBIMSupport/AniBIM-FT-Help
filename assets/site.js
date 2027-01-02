@@ -1,7 +1,9 @@
 function normalizeLanguage(v){return String(v||'').toLowerCase().startsWith('de')?'de':'en'}
 function setLanguage(v){
  const l=normalizeLanguage(v);document.body.classList.remove('lang-en','lang-de');document.body.classList.add('lang-'+l);document.documentElement.lang=l; const title=document.querySelector('title[data-title-en]');if(title)title.textContent=title.getAttribute('data-title-'+l);
- document.querySelectorAll('.lang button[data-switch-lang]').forEach(b=>b.classList.toggle('active',b.dataset.switchLang===l));
+ document.querySelectorAll('.lang button[data-switch-lang]').forEach(b=>{const active=b.dataset.switchLang===l;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))});
+ for(const a of ['aria-label','title','alt','content'])document.querySelectorAll('[data-'+a+'-'+l+']').forEach(e=>e.setAttribute(a,e.getAttribute('data-'+a+'-'+l)));
+ try{const url=new URL(location.href);if(url.searchParams.get('lang')!==l){url.searchParams.set('lang',l);history.replaceState(history.state,'',url.href)}}catch{}
  document.querySelectorAll('a[data-keep-lang="true"]').forEach(a=>{const base=a.dataset.baseHref||a.getAttribute('href').split('?')[0].split('#')[0];const hash=(a.getAttribute('href').match(/#.*$/)||[''])[0];a.dataset.baseHref=base;a.href=base+'?lang='+l+hash});
  document.querySelectorAll('[data-placeholder-'+l+']').forEach(e=>e.placeholder=e.getAttribute('data-placeholder-'+l));
  document.querySelectorAll('img[data-lang-image="ribbon"]').forEach(img=>{const ext=img.src.toLowerCase().includes('.jpg')?'jpg':'png';img.src='assets/ribbon_'+l+'.'+ext});

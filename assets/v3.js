@@ -5,6 +5,14 @@
  groups.forEach(g=>g.addEventListener('toggle',()=>{if(g.open)groups.filter(x=>x!==g).forEach(x=>x.open=false)}));
  document.addEventListener('click',e=>groups.forEach(g=>{if(!g.contains(e.target))g.open=false}));
  document.addEventListener('keydown',e=>{if(e.key==='Escape')groups.forEach(g=>{if(g.open){g.open=false;g.querySelector('summary')?.focus()}})});
+ // Localize generated controls, not just the static HTML. Preserve official software names.
+ function localizeControls(){const de=document.documentElement.lang==='de',tr=(en,ger)=>de?ger:en;
+  const labels=[['.mobile-menu-toggle','Open navigation','Navigation öffnen'],['#anibim-assistant-trigger','Open AniBIM Assistant','AniBIM-Assistent öffnen'],['#assistant-close','Close','Schließen'],['#assistant-form button','Send','Senden'],['.whatsapp-support','Chat with AniBIM Support on WhatsApp','AniBIM-Support über WhatsApp kontaktieren']];
+  for(const [sel,en,ger] of labels){const el=document.querySelector(sel);if(el)el.setAttribute('aria-label',tr(en,ger))}
+  const menu=document.querySelector('.mobile-menu-toggle');if(menu?.getAttribute('aria-expanded')==='true')menu.setAttribute('aria-label',tr('Close navigation','Navigation schließen'));
+  const wa=document.querySelector('.whatsapp-support');if(wa)wa.title=tr('WhatsApp Support','WhatsApp-Support');
+ }
+ document.addEventListener('anibim-language-changed',localizeControls);document.addEventListener('click',e=>{if(e.target.closest('.mobile-menu-toggle'))localizeControls()});localizeControls();
  const q=document.querySelector('#v3-doc-query');if(!q)return;
  const nav=document.querySelector('.docs-nav'), links=[...nav.querySelectorAll('a[href^="#"]')], headings=[...nav.querySelectorAll(':scope > strong')], status=document.querySelector('#v3-doc-status');
  const normal=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
