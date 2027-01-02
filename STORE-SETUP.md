@@ -1,0 +1,10 @@
+# AniBIM V3.3 — family store preview
+
+Keep the existing `npm run build` / `dist` Cloudflare Pages configuration and upload the patch to `anibim-v3-preview`. Root `functions/` must remain outside `dist`. Start at `/shop?lang=en` → AniBIM Revit Families → `/families`. Each individual family is EUR 5 (500 cents), enforced by the server. Category and exact saved release filters use generated metadata; no paid source files belong in this public repository. Project templates and physical goods are not priced or enabled.
+
+Use `tools/family-publisher/README.md` for folder-driven publication. The initial preview contains two labeled examples only. The first catalogue publication replaces them with actual files' metadata, even if the folder is empty. The original files remain private. The optional watcher is a local opt-in preview sync, not an always-on hosted service.
+
+## Test payment
+In Cloudflare Pages Settings → Preview → Variables and secrets, configure `STORE_TEST_ENABLED=true`, `RAZORPAY_KEY_ID` (rzp_test_...), `RAZORPAY_KEY_SECRET` (encrypted secret). Never put credentials in Git or share through chat. Leave production unset. Redeploy. Use Razorpay's test methods only. Check with Razorpay whether EUR/international payments are enabled for your account: https://razorpay.com/docs/payments/international-payments/ . Server sets EUR and amount, creates order, validates HMAC signature and checks gateway payment amount/currency/order/capture state. `node build/test-store.mjs` exercises mocked test flow; no live keys are accepted. Actual sandbox transaction has not been verified.
+
+Before live sales: establish merchant approval, private file storage (e.g. R2), authenticated downloads, durable order records, signed/idempotent webhook reconciliation, tax/VAT treatment for the EUR 5 price, receipts, licensing, refunds and required seller disclosures. No actual purchases or automatic delivery are implemented. Do not merge until the preview has been visually tested and approved. The earlier privacy text describes preview storage and test checkout only.
